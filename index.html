@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🚲 自転車ルール○×クイズ</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700;900&family=Noto+Sans+JP:wght@400;700&display=swap');
+
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --card: #22263a;
+    --accent-o: #ff6b35;
+    --accent-x: #4dabf7;
+    --text: #e8eaf0;
+    --text-muted: #7c82a0;
+    --correct: #51cf66;
+    --wrong: #ff6b6b;
+    --border: rgba(255,255,255,0.07);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Noto Sans JP', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background-image: radial-gradient(ellipse at 20% 20%, rgba(255,107,53,0.06) 0%, transparent 50%),
+                      radial-gradient(ellipse at 80% 80%, rgba(77,171,247,0.06) 0%, transparent 50%);
+  }
+
+  #app { width: 100%; max-width: 680px; }
+
+  /* === TITLE SCREEN === */
+  #title-screen {
+    text-align: center;
+    animation: fadeIn 0.6s ease;
+  }
+
+  .bike-icon {
+    font-size: 72px;
+    display: block;
+    margin-bottom: 16px;
+    animation: float 3s ease-in-out infinite;
+  }
+
+  @keyframes float {
+    0%,100% { transform: translateY(0); }
+    50% { transform: translateY(-12px); }
+  }
+
+  h1 {
+    font-family: 'Zen Kaku Gothic New', sans-serif;
+    font-size: clamp(28px, 6vw, 48px);
+    font-weight: 900;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    margin-bottom: 8px;
+  }
+
+  h1 span.o { color: var(--accent-o); }
+  h1 span.x { color: var(--accent-x); }
+
+  .subtitle {
+    color: var(--text-muted);
+    font-size: 14px;
+    margin-bottom: 36px;
+    line-height: 1.6;
+  }
+
+  .stats-row {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    margin-bottom: 36px;
+  }
+
+  .stat-chip {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 50px;
+    padding: 8px 20px;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+
+  .stat-chip strong { color: var(--text); }
+
+  .btn-start {
+    background: linear-gradient(135deg, var(--accent-o), #ff8c42);
+    color: white;
+    border: none;
+    border-radius: 16px;
+    padding: 18px 56px;
+    font-size: 18px;
+    font-weight: 700;
+    font-family: 'Zen Kaku Gothic New', sans-serif;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+    box-shadow: 0 8px 32px rgba(255,107,53,0.35);
+    letter-spacing: 0.02em;
+  }
+
+  .btn-start:hover { transform: translateY(-2px); box-shadow: 0 12px 40px rgba(255,107,53,0.45); }
+  .btn-start:active { transform: translateY(0); }
+
+  /* === QUIZ SCREEN === */
+  #quiz-screen { display: none; animation: fadeIn 0.4s ease; }
+
+  .progress-bar-wrap {
+    background: var(--card);
+    border-radius: 50px;
+    height: 6px;
+    margin-bottom: 24px;
+    overflow: hidden;
+  }
+
+  .progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent-o), var(--accent-x));
+    border-radius: 50px;
+    transition: width 0.4s ease;
+  }
+
+  .quiz-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 28px;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+
+  .q-num {
+    font-family: 'Zen Kaku Gothic New', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .score-badge {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 50px;
+    padding: 4px 14px;
+    font-size: 13px;
+  }
+
+  .question-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    padding: 36px 32px;
+    margin-bottom: 24px;
+    min-height: 160px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .question-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent-o), var(--accent-x));
+  }
+
+  .question-text {
+    font-size: clamp(16px, 3.5vw, 20px);
+    font-weight: 700;
+    line-height: 1.7;
+    text-align: center;
+    font-family: 'Zen Kaku Gothic New', sans-serif;
+  }
+
+  .answer-btns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+
+  .btn-answer {
+    border: 2px solid transparent;
+    border-radius: 20px;
+    padding: 28px 20px;
+    font-size: clamp(36px, 8vw, 56px);
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    font-weight: 900;
+  }
+
+  .btn-answer span.label {
+    font-size: 14px;
+    font-family: 'Noto Sans JP', sans-serif;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+  }
+
+  .btn-o {
+    background: rgba(255,107,53,0.1);
+    border-color: rgba(255,107,53,0.3);
+    color: var(--accent-o);
+  }
+  .btn-o:hover { background: rgba(255,107,53,0.2); border-color: var(--accent-o); transform: translateY(-2px); }
+
+  .btn-x {
+    background: rgba(77,171,247,0.1);
+    border-color: rgba(77,171,247,0.3);
+    color: var(--accent-x);
+  }
+  .btn-x:hover { background: rgba(77,171,247,0.2); border-color: var(--accent-x); transform: translateY(-2px); }
+
+  .btn-answer:disabled { cursor: default; transform: none !important; }
+
+  .btn-answer.correct {
+    background: rgba(81,207,102,0.15) !important;
+    border-color: var(--correct) !important;
+    color: var(--correct) !important;
+    box-shadow: 0 0 24px rgba(81,207,102,0.25);
+  }
+
+  .btn-answer.wrong {
+    background: rgba(255,107,107,0.15) !important;
+    border-color: var(--wrong) !important;
+    color: var(--wrong) !important;
+    opacity: 0.7;
+  }
+
+  /* === FEEDBACK === */
+  .feedback-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px 24px;
+    margin-bottom: 16px;
+    display: none;
+    animation: slideUp 0.3s ease;
+  }
+
+  .feedback-box.show { display: block; }
+
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .feedback-result {
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 8px;
+    font-family: 'Zen Kaku Gothic New', sans-serif;
+  }
+
+  .feedback-result.correct { color: var(--correct); }
+  .feedback-result.wrong { color: var(--wrong); }
+
+  .feedback-explanation {
+    font-size: 13px;
+    color: var(--text-muted);
+    line-height: 1.7;
+  }
+
+  .btn-next {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    color: var(--text);
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: none;
+    font-family: 'Zen Kaku Gothic New', sans-serif;
+    letter-spacing: 0.03em;
+  }
+
+  .btn-next.show { display: block; }
+  .btn-next:hover { background: var(--card); border-color: rgba(255,255,255,0.15); }
+
+  /* === RESULT SCREEN === */
+  #result-screen { display: none; text-align: center; animation: fadeIn 0.5s ease; }
+
+  .result-circle {
+    width: 140px;
+    height: 140px;
+    border-radius: 50%;
+    border: 4px solid;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 24px;
+  }
+
+  .result-score-big {
+    font-family: 'Zen Kaku Gothic New', sans-serif;
+    font-size: 42px;
+    font-weight: 900;
+    line-height: 1;
+  }
+
+  .result-total {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-top: 4px;
+  }
+
+  .result-msg {
+    font-family: 'Zen Kaku Gothic New', sans-serif;
+    font-size: 22px;
+    font-weight: 900;
+    margin-bottom: 8px;
+  }
+
+  .result-sub {
+    color: var(--text-muted);
+    font-size: 14px;
+    margin-bottom: 36px;
+    line-height: 1.7;
+  }
+
+  .result-btns { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+
+  .btn-retry {
+    background: linear-gradient(135deg, var(--accent-o), #ff8c42);
+    color: white;
+    border: none;
+    border-radius: 14px;
+    padding: 14px 36px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'Zen Kaku Gothic New', sans-serif;
+    transition: transform 0.15s;
+    box-shadow: 0 6px 24px rgba(255,107,53,0.3);
+  }
+
+  .btn-retry:hover { transform: translateY(-2px); }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .category-tag {
+    display: inline-block;
+    background: rgba(255,255,255,0.06);
+    border-radius: 50px;
+    padding: 3px 12px;
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-bottom: 16px;
+    letter-spacing: 0.05em;
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- タイトル画面 -->
+  <div id="title-screen">
+    <span class="bike-icon">🚲</span>
+    <h1>自転車ルール<br><span class="o">○</span><span class="x">×</span>クイズ</h1>
+    <p class="subtitle">2024年改正道路交通法対応<br>知らなかったでは済まされない！あなたは何問正解できる？</p>
+    <div class="stats-row">
+      <div class="stat-chip"><strong>30問</strong> 出題</div>
+      <div class="stat-chip"><strong>○×</strong> 形式</div>
+      <div class="stat-chip">罰則・<strong>反則金</strong>あり</div>
+    </div>
+    <button class="btn-start" onclick="startQuiz()">スタート →</button>
+  </div>
+
+  <!-- クイズ画面 -->
+  <div id="quiz-screen">
+    <div class="progress-bar-wrap">
+      <div class="progress-bar-fill" id="progress-fill" style="width:0%"></div>
+    </div>
+    <div class="quiz-meta">
+      <span class="q-num" id="q-num">第1問 / 30問</span>
+      <span class="score-badge">✅ <span id="score-disp">0</span>正解</span>
+    </div>
+    <div class="question-card">
+      <div>
+        <div class="category-tag" id="q-category">交通ルール</div>
+        <div class="question-text" id="q-text">問題文</div>
+      </div>
+    </div>
+    <div class="answer-btns">
+      <button class="btn-answer btn-o" id="btn-o" onclick="answer(true)">
+        ○
+        <span class="label">良い・合法</span>
+      </button>
+      <button class="btn-answer btn-x" id="btn-x" onclick="answer(false)">
+        ×
+        <span class="label">悪い・違法</span>
+      </button>
+    </div>
+    <div class="feedback-box" id="feedback">
+      <div class="feedback-result" id="fb-result"></div>
+      <div class="feedback-explanation" id="fb-exp"></div>
+    </div>
+    <button class="btn-next" id="btn-next" onclick="nextQuestion()">次の問題 →</button>
+  </div>
+
+  <!-- 結果画面 -->
+  <div id="result-screen">
+    <div class="result-circle" id="result-circle">
+      <div class="result-score-big" id="result-score"></div>
+      <div class="result-total">/ 30問</div>
+    </div>
+    <div class="result-msg" id="result-msg"></div>
+    <div class="result-sub" id="result-sub"></div>
+    <div class="result-btns">
+      <button class="btn-retry" onclick="startQuiz()">もう一度チャレンジ</button>
+      <button class="btn-retry" style="background: linear-gradient(135deg, #4dabf7, #74c0fc); box-shadow: 0 6px 24px rgba(77,171,247,0.3);" onclick="goTitle()">タイトルに戻る</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const quizData = [
+  {
+    q: "自転車で車道を走るとき、左側を走らなければならない。",
+    answer: true,
+    category: "走行ルール",
+    exp: "正解です。自転車は原則として車道の左側を走行しなければなりません（道路交通法第17条・第18条）。"
+  },
+  {
+    q: "自転車同士が並んで（2台横並びで）走ることは、どこでも許可されている。",
+    answer: false,
+    category: "走行ルール",
+    exp: "×です。並進禁止の標識がある道路では2台並んでの走行は禁止です。違反した場合は2万円以下の罰金です。"
+  },
+  {
+    q: "歩道は自転車通行可の標識がなくても、誰でも自由に走ってよい。",
+    answer: false,
+    category: "走行ルール",
+    exp: "×です。自転車が歩道を走れるのは「自転車歩道通行可」の標識がある場合、13歳未満の子ども、70歳以上の高齢者、身体が不自由な方などに限られます。"
+  },
+  {
+    q: "夜間走行時にライトを点灯させないと違反になる。",
+    answer: true,
+    category: "安全義務",
+    exp: "正解です。夜間（日没から日の出まで）の走行時はライトの点灯が義務です。違反すると5万円以下の罰金となります。"
+  },
+  {
+    q: "自転車に乗りながらスマートフォンを操作することは合法だ。",
+    answer: false,
+    category: "ながら運転",
+    exp: "×です。2024年11月の改正で「ながらスマホ」の罰則が強化されました。6ヶ月以下の懲役または10万円以下の罰金です。"
+  },
+  {
+    q: "酒を飲んだ後に自転車に乗っても、車と違って罰則はない。",
+    answer: false,
+    category: "飲酒運転",
+    exp: "×です。自転車の飲酒運転は5年以下の懲役または100万円以下の罰金です。酒気帯びでも3年以下の懲役または50万円以下の罰金になります。"
+  },
+  {
+    q: "自転車に乗りながらイヤホンで音楽を聴くことは、すべての都道府県で禁止されている。",
+    answer: false,
+    category: "ながら運転",
+    exp: "×です。禁止・規制の内容は都道府県によって異なります。ただし外部の音が聞こえない状態での走行は危険行為として多くの地域で禁止されています。"
+  },
+  {
+    q: "自転車は信号を守らなくてよい。",
+    answer: false,
+    category: "信号・標識",
+    exp: "×です。自転車も信号を守る義務があります。違反した場合は3ヶ月以下の懲役または5万円以下の罰金です。"
+  },
+  {
+    q: "横断歩道を渡るとき、自転車に乗ったまま渡ることができる。",
+    answer: false,
+    category: "走行ルール",
+    exp: "×です。原則として自転車から降りて押して渡る必要があります。ただし「自転車横断帯」がある場合は乗ったまま渡れます。"
+  },
+  {
+    q: "自転車でも一時停止の標識があれば必ず止まらなければならない。",
+    answer: true,
+    category: "信号・標識",
+    exp: "正解です。一時停止標識は自転車にも適用されます。違反した場合は3ヶ月以下の懲役または5万円以下の罰金です。"
+  },
+  {
+    q: "ヘルメットをかぶらずに自転車に乗ることは現在も罰則なしで許可されている。",
+    answer: true,
+    category: "ヘルメット",
+    exp: "現時点では努力義務（2023年4月〜）で、罰則はありません。ただし全年齢でヘルメット着用が努力義務となっており、着用が強く推奨されています。"
+  },
+  {
+    q: "自転車を運転中に傘をさすことは違反になる。",
+    answer: true,
+    category: "危険行為",
+    exp: "正解です。傘さし運転は「安全運転義務違反」にあたり、5万円以下の罰金となります。"
+  },
+  {
+    q: "荷物を前カゴに積みすぎてもとくに罰則はない。",
+    answer: false,
+    category: "積載",
+    exp: "×です。積載制限を超えた荷物を載せると違反になります。荷台への積載は縦30cm・横15cm・後方30cm以内などの制限があります。"
+  },
+  {
+    q: "自転車も自動車と同様に右折禁止の標識に従わなければならない。",
+    answer: true,
+    category: "信号・標識",
+    exp: "正解です。右折禁止などの標識は自転車にも適用されます。ただし自転車は「二段階右折」を行う交差点もあります。"
+  },
+  {
+    q: "自転車で人をはねてケガをさせても、免許がないので刑事責任は問われない。",
+    answer: false,
+    category: "事故・責任",
+    exp: "×です。自転車による事故でも、過失傷害罪・重過失傷害罪などの刑事責任が問われます。賠償金が1億円を超えた判例もあります。"
+  },
+  {
+    q: "自転車専用レーンがある道路では、自転車は必ず専用レーンを走らなければならない。",
+    answer: false,
+    category: "走行ルール",
+    exp: "×です。自転車専用レーンがあっても、駐車車両を避けるなど一定の場合は車道を走ることができます。ただし可能な限り専用レーンを走るのが原則です。"
+  },
+  {
+    q: "自転車は歩道を走るとき、歩行者よりも優先して通行できる。",
+    answer: false,
+    category: "歩道走行",
+    exp: "×です。自転車が歩道を走る場合、歩行者が最優先です。歩行者の通行を妨げた場合は安全運転義務違反になります。"
+  },
+  {
+    q: "停車中の車のドアが開いた場合、それを避けるために車道の中央寄りを走った自転車に責任はない。",
+    answer: true,
+    category: "事故・責任",
+    exp: "正解です。ドアを開けた側（乗降者・運転者）に義務違反があります。ただし状況により双方に過失が認定される場合もあります。"
+  },
+  {
+    q: "自転車も自動車と同じ「右側通行」のルールに従わなければならない。",
+    answer: false,
+    category: "走行ルール",
+    exp: "×です。自転車を含む車両はすべて「左側通行」が原則です（道路交通法第17条）。右側通行は逆走となり危険です。"
+  },
+  {
+    q: "2024年11月の法改正で、自転車の「ながらスマホ」の罰則が新設・強化された。",
+    answer: true,
+    category: "法改正",
+    exp: "正解です。2024年11月施行の改正道路交通法で自転車のながらスマホは6ヶ月以下の懲役または10万円以下の罰金となりました。"
+  },
+  {
+    q: "自転車は歩道と車道の境目（車道寄り）を走らなければならない。",
+    answer: true,
+    category: "歩道走行",
+    exp: "正解です。自転車が歩道を通行する際は車道寄りの部分を徐行しなければなりません（道路交通法第63条の4）。"
+  },
+  {
+    q: "13歳未満の子どもは、保護者が同乗していれば歩道を自転車で走ってよい。",
+    answer: true,
+    category: "歩道走行",
+    exp: "正解です。13歳未満の子どもは歩道を自転車で走ることができます。ただし歩行者優先・徐行は守る必要があります。"
+  },
+  {
+    q: "自転車のブレーキが壊れていても、注意して走れば問題ない。",
+    answer: false,
+    category: "整備不良",
+    exp: "×です。ブレーキのない自転車（ブレーキ不良含む）の運転は5万円以下の罰金です。整備不良車両の運転は禁止されています。"
+  },
+  {
+    q: "軽車両である自転車は、高速道路を走ることができない。",
+    answer: true,
+    category: "走行ルール",
+    exp: "正解です。自転車は軽車両に分類されますが、高速道路・自動車専用道路を走ることは禁止されています。"
+  },
+  {
+    q: "自転車で二人乗り（タンデム）は全国一律で禁止されている。",
+    answer: false,
+    category: "走行ルール",
+    exp: "×です。都道府県の条例により認められている場合があります。また幼児を乗せる「幼児用座席」での二人乗りは一定条件下で認められています。"
+  },
+  {
+    q: "自転車通行可の歩道で、自転車は時速10km以下で徐行しなければならない。",
+    answer: false,
+    category: "歩道走行",
+    exp: "法律上「徐行」の具体的な速度は定められていませんが、徐行（すぐに止まれる速度）が義務です。10kmという数値は法律上の規定ではありません。"
+  },
+  {
+    q: "自転車の飲酒運転を「させた」管理者（店主など）にも罰則が適用される場合がある。",
+    answer: true,
+    category: "飲酒運転",
+    exp: "正解です。飲酒した人に自転車の提供や運転を勧めた場合、提供者・同乗者にも罰則が適用される場合があります。"
+  },
+  {
+    q: "赤信号を無視して走った自転車に対して、警察は交通切符（赤切符）を切ることができる。",
+    answer: true,
+    category: "取り締まり",
+    exp: "正解です。自転車の交通違反にも赤切符（告知票）が発行されます。繰り返し違反すると「自転車運転者講習」の受講命令が出る場合もあります。"
+  },
+  {
+    q: "自転車を押して歩いている人は「歩行者」として扱われる。",
+    answer: true,
+    category: "法律の分類",
+    exp: "正解です。自転車を手で押して歩いている場合は「歩行者」として扱われ、歩道を通行することができます。"
+  },
+  {
+    q: "2024年の法改正により、自転車運転中のイヤホン使用が全国で一律禁止された。",
+    answer: false,
+    category: "法改正",
+    exp: "×です。イヤホン使用の規制は都道府県の条例に委ねられており、全国一律での禁止ではありません。ただし安全な運転に支障が出る状態での使用は危険行為とされます。"
+  }
+];
+
+let currentIndex = 0;
+let score = 0;
+let shuffled = [];
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function startQuiz() {
+  currentIndex = 0;
+  score = 0;
+  shuffled = shuffle(quizData);
+  document.getElementById('title-screen').style.display = 'none';
+  document.getElementById('result-screen').style.display = 'none';
+  document.getElementById('quiz-screen').style.display = 'block';
+  showQuestion();
+}
+
+function showQuestion() {
+  const q = shuffled[currentIndex];
+  const total = shuffled.length;
+  document.getElementById('q-num').textContent = `第${currentIndex+1}問 / ${total}問`;
+  document.getElementById('score-disp').textContent = score;
+  document.getElementById('progress-fill').style.width = `${(currentIndex/total)*100}%`;
+  document.getElementById('q-category').textContent = q.category;
+  document.getElementById('q-text').textContent = q.q;
+  document.getElementById('feedback').classList.remove('show');
+  document.getElementById('btn-next').classList.remove('show');
+  const bo = document.getElementById('btn-o');
+  const bx = document.getElementById('btn-x');
+  bo.disabled = false; bx.disabled = false;
+  bo.className = 'btn-answer btn-o';
+  bx.className = 'btn-answer btn-x';
+}
+
+function answer(userAnswer) {
+  const q = shuffled[currentIndex];
+  const isCorrect = (userAnswer === q.answer);
+  if (isCorrect) score++;
+
+  const bo = document.getElementById('btn-o');
+  const bx = document.getElementById('btn-x');
+  bo.disabled = true; bx.disabled = true;
+
+  if (q.answer === true) {
+    bo.classList.add('correct');
+    if (!isCorrect) bx.classList.add('wrong');
+  } else {
+    bx.classList.add('correct');
+    if (!isCorrect) bo.classList.add('wrong');
+  }
+
+  const fb = document.getElementById('feedback');
+  const fbResult = document.getElementById('fb-result');
+  const fbExp = document.getElementById('fb-exp');
+
+  if (isCorrect) {
+    fbResult.textContent = '✅ 正解！';
+    fbResult.className = 'feedback-result correct';
+  } else {
+    fbResult.textContent = '❌ 不正解…';
+    fbResult.className = 'feedback-result wrong';
+  }
+  fbExp.textContent = q.exp;
+  fb.classList.add('show');
+  document.getElementById('score-disp').textContent = score;
+
+  const btnNext = document.getElementById('btn-next');
+  if (currentIndex + 1 >= shuffled.length) {
+    btnNext.textContent = '結果を見る 🎉';
+  } else {
+    btnNext.textContent = '次の問題 →';
+  }
+  btnNext.classList.add('show');
+}
+
+function nextQuestion() {
+  currentIndex++;
+  if (currentIndex >= shuffled.length) {
+    showResult();
+  } else {
+    showQuestion();
+  }
+}
+
+function showResult() {
+  document.getElementById('quiz-screen').style.display = 'none';
+  document.getElementById('result-screen').style.display = 'block';
+
+  const total = shuffled.length;
+  const pct = Math.round((score/total)*100);
+  const circle = document.getElementById('result-circle');
+  const msg = document.getElementById('result-msg');
+  const sub = document.getElementById('result-sub');
+
+  document.getElementById('result-score').textContent = score;
+
+  if (pct >= 90) {
+    circle.style.borderColor = '#51cf66';
+    circle.style.boxShadow = '0 0 40px rgba(81,207,102,0.3)';
+    document.querySelector('.result-score-big').style.color = '#51cf66';
+    msg.textContent = '🏆 パーフェクト級！';
+    sub.textContent = '素晴らしい！自転車ルールを完璧に理解しています。\n周りの人にも教えてあげましょう！';
+  } else if (pct >= 70) {
+    circle.style.borderColor = '#ffd43b';
+    circle.style.boxShadow = '0 0 40px rgba(255,212,59,0.3)';
+    document.querySelector('.result-score-big').style.color = '#ffd43b';
+    msg.textContent = '👍 よく知ってます！';
+    sub.textContent = 'かなりルールを理解できています。\n間違えた問題を復習して完璧を目指しましょう！';
+  } else if (pct >= 50) {
+    circle.style.borderColor = '#ff9f43';
+    circle.style.boxShadow = '0 0 40px rgba(255,159,67,0.3)';
+    document.querySelector('.result-score-big').style.color = '#ff9f43';
+    msg.textContent = '⚠️ もう少し勉強を！';
+    sub.textContent = '半分以上は理解できています。\n知らないルールは事故や罰則につながることも。復習しましょう！';
+  } else {
+    circle.style.borderColor = '#ff6b6b';
+    circle.style.boxShadow = '0 0 40px rgba(255,107,107,0.3)';
+    document.querySelector('.result-score-big').style.color = '#ff6b6b';
+    msg.textContent = '🚨 要注意！';
+    sub.textContent = '知らないルールが多いようです。\n自転車の違反は罰金・刑事責任につながります。ぜひ復習を！';
+  }
+}
+
+function goTitle() {
+  document.getElementById('result-screen').style.display = 'none';
+  document.getElementById('title-screen').style.display = 'block';
+}
+</script>
+</body>
+</html>
